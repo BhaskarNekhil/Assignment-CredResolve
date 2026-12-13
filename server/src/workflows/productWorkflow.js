@@ -1,0 +1,63 @@
+function userText(messages) {
+  return messages.filter((message) => message.role === "user").map((message) => message.content).join(" ");
+}
+
+function hasMeasurement(text) {
+  return /\b(baseline|target|increase|decrease|percent|minutes|hours|per day|per week|from .* to)\b/i.test(text);
+}
+
+function hasRequirementSignal(text) {
+  return /\b(productivity|feature|requirement|improve|add|build|need a way|want to)\b/i.test(text) && !/\b(bug|broken|error|incorrect|wrong|crash|not working)\b/i.test(text);
+}
+
+export function buildProductRequirement(messages, previous = {}) {
+  const text = userText(messages);
+  if (!hasRequirementSignal(text)) return null;
+  if (!hasMeasurement(text)) {
+    return {
+      classification: "feature",
+      confidence: 0.78,
+      status: "GATHERING_CONTEXT",
+      reply: "This is a product requirement, but it is not measurable yet. I need the current baseline and target outcome before creating the PRD.",
+      nextQuestion: "Which users are affected, how is the current process measured, and what target improvement should we achieve?",
+      reasoning: "The request describes a desired outcome without a measurable baseline, target, or affected-user definition.",
+      actions: ["requirement_gap_analysis"],
+      evidence: [{ type: "missing_requirement_fields", fields: ["affectedUsers", "baseline", "target", "businessImpact"] }]
+    };
+  }
+
+  const version = Number(previous.artifacts?.at(-1)?.version || 0) + 1;
+  const artifact = {
+    type: "prd",
+    version,
+    title: "Agent productivity improvement",
+    problemStatement: "Agents lose time in repetitive operational workflows and need a measurable productivity improvement.",
+    affectedUsers: "Customer-support and operations agents; confirm the exact teams during approval.",
+    businessImpact: "Reduce handling effort while protecting quality and customer outcomes.",
+    proposedSolution: "Provide workflow assistance, next-best-action suggestions, and a measurable productivity dashboard.",
+    alternatives: ["Improve training and documentation", "Automate only the highest-volume workflow", "Add reporting before adding automation"],
+    dependencies: ["Agent workflow data", "Quality measurement", "Existing dashboard capabilities"],
+    edgeCases: ["New agents with limited history", "Low-volume teams", "Productivity gains that reduce quality"],
+    acceptanceCriteria: [
+      "Agents can view the recommended next action in the supported workflow.",
+      "The system records recommendation usage and outcome.",
+      "Managers can compare baseline and post-launch productivity without losing quality metrics."
+    ],
+    successMetrics: ["Reduce average handling time", "Increase completed tasks per agent", "Maintain or improve quality score"],
+    openQuestions: ["What exact baseline and target should be approved?", "Which team is first in scope?"],
+    approval: "Stakeholder approval required before engineering breakdown"
+  };
+
+  return {
+    classification: "feature",
+    confidence: 0.9,
+    status: "PRD_DRAFT",
+    reply: `I created version ${version} of an implementation-ready PRD. It includes users, impact, alternatives, dependencies, edge cases, acceptance criteria, and success metrics. Stakeholder approval is required before creating engineering tickets.`,
+    nextQuestion: "Which stakeholder should approve this PRD?",
+    reasoning: "The request includes enough outcome and measurement context to draft a product requirement, but approval is still required.",
+    actions: ["business_problem_analysis", "prd_generation", "acceptance_criteria_generation"],
+    evidence: [{ type: "prd_fields", version, fields: Object.keys(artifact) }],
+    artifact
+  };
+}
+

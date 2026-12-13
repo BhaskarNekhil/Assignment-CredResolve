@@ -2,6 +2,8 @@ import OpenAI from "openai";
 import { config } from "./config.js";
 import { findDuplicateCase } from "./memory/duplicateDetector.js";
 import { executeTool, toolDefinitions } from "./tools.js";
+import { investigateBug } from "./workflows/bugWorkflow.js";
+import { buildProductRequirement } from "./workflows/productWorkflow.js";
 
 const client = config.openAiKey ? new OpenAI({ apiKey: config.openAiKey }) : null;
 
@@ -85,6 +87,10 @@ export async function decide(messages, previous = {}) {
       evidence: [{ type: "duplicate_match", caseId: duplicate.caseId, title: duplicate.title, similarity: duplicate.score }]
     });
   }
+  const deterministicBugDecision = await investigateBug(messages);
+  if (deterministicBugDecision) return cleanDecision(deterministicBugDecision);
+  const deterministicProductDecision = buildProductRequirement(messages, previous);
+  if (deterministicProductDecision) return cleanDecision(deterministicProductDecision);
   if (!client) return fallbackDecision(messages, previous);
   const input = messages.map((item) => ({ role: item.role, content: item.content }));
   let response = await client.responses.create({ model: config.openAiModel, instructions: instruction, input, tools: toolDefinitions });
