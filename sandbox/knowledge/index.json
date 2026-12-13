@@ -1,0 +1,21 @@
+[
+  {
+    "id": "kb-dashboard-cache-001",
+    "type": "resolved_bug",
+    "title": "Collection dashboard cache must refresh after reconciliation",
+    "content": "A stale collection cache can show an old total after records are reconciled. The accepted fix is to invalidate the cache after reconciliation and verify the dashboard API against database records."
+  },
+  {
+    "id": "kb-productivity-prd-001",
+    "type": "historical_prd",
+    "title": "Agent productivity measurement",
+    "content": "Productivity must be measured with handle time, completed tasks, quality score, and customer outcome. A target and baseline are required before implementation."
+  },
+  {
+    "id": "kb-feedback-001",
+    "type": "human_feedback",
+    "title": "Do not classify policy restrictions as bugs without checking policy",
+    "content": "A previous AI decision was corrected because after-hours calling was an approved compliance policy, not a software defect."
+  }
+]
+

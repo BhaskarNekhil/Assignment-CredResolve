@@ -1,0 +1,7 @@
+{
+  "endpoint": "/api/collections/summary",
+  "collectionTotal": 1248,
+  "cacheAgeMinutes": 42,
+  "source": "collection-cache"
+}
+
