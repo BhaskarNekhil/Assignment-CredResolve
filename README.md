@@ -43,6 +43,8 @@ Install the `pgvector` extension in the PostgreSQL installation before starting 
 
 When an OpenAI key is configured, the agent generates `text-embedding-3-small` embeddings and searches prior case embeddings with cosine similarity. The detector also checks negation words such as `not`, `never`, and `unable`, so opposite requests are not accepted as duplicates only because their embeddings are close.
 
+Duplicate thresholds are configurable through `SEMANTIC_DUPLICATE_THRESHOLD` and `LEXICAL_DUPLICATE_THRESHOLD` in `server/.env`.
+
 ## Safety boundaries
 
 This prototype does not make production changes. Tool calls operate only on files under `sandbox/`. Human approval and escalation are represented as workflow states so the interface can demonstrate ownership without pretending to deploy a fix.

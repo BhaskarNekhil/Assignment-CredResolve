@@ -8,6 +8,7 @@ export const config = {
   embeddingModel: process.env.OPENAI_EMBEDDING_MODEL || "text-embedding-3-small",
   embeddingDimensions: Number(process.env.OPENAI_EMBEDDING_DIMENSIONS || 1536),
   semanticDuplicateThreshold: Number(process.env.SEMANTIC_DUPLICATE_THRESHOLD || 0.82),
+  lexicalDuplicateThreshold: Number(process.env.LEXICAL_DUPLICATE_THRESHOLD || 0.55),
   databaseMode: process.env.DATABASE_MODE || "file",
   databaseUrl: process.env.DATABASE_URL || "",
   pgHost: process.env.PGHOST || "127.0.0.1",

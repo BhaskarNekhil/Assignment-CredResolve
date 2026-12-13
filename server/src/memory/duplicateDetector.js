@@ -57,7 +57,7 @@ export async function findDuplicateCase(messages, excludeCaseId) {
     .filter((record) => record.id !== excludeCaseId)
     .map((record) => ({ record, text: caseText(record), score: similarity(requestText, caseText(record)) }))
     .filter(({ text }) => !hasNegationConflict(requestText, text))
-    .filter(({ score }) => score >= 0.55)
+    .filter(({ score }) => score >= config.lexicalDuplicateThreshold)
     .sort((a, b) => b.score - a.score);
   const match = matches[0];
   if (!match) return null;
