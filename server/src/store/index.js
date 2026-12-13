@@ -7,6 +7,7 @@ const postgresEnabled = config.databaseMode === "postgres" || Boolean(config.dat
 const store = postgresEnabled ? postgresStore : fileStore;
 
 export const storageMode = postgresEnabled ? "postgres" : "file";
+export let semanticSearchAvailable = false;
 export const listCases = (...args) => store.listCases(...args);
 export const getCase = (...args) => store.getCase(...args);
 export const createCase = (...args) => store.createCase(...args);
@@ -17,6 +18,9 @@ export const upsertCaseEmbedding = (...args) => store.upsertCaseEmbedding(...arg
 export const searchSimilarCaseEmbeddings = (...args) => store.searchSimilarCaseEmbeddings(...args);
 
 export async function initializeStore() {
-  if (postgresEnabled) await initializePostgres();
+  if (postgresEnabled) {
+    const result = await initializePostgres();
+    semanticSearchAvailable = result.semanticSearchAvailable;
+  }
 }
 

@@ -39,7 +39,7 @@ PGDATABASE=Assignment
 PGPOOL_MAX=10
 ```
 
-Install the `pgvector` extension in the PostgreSQL installation before starting the app. On startup, IssuePilot enables the extension and creates the `cases`, `case_events`, and `case_embeddings` tables automatically. The pool stores conversation messages, facts, decisions, actions, artifacts, and audit events so the agent can reload memory across messages and server restarts.
+If the `pgvector` extension is installed, IssuePilot enables semantic memory and creates the `case_embeddings` table automatically. If it is not installed, the app still starts with PostgreSQL lexical memory and reports `semanticSearch: false` from `/api/health`. The pool stores conversation messages, facts, decisions, actions, artifacts, and audit events so the agent can reload memory across messages and server restarts.
 
 When an OpenAI key is configured, the agent generates `text-embedding-3-small` embeddings and searches prior case embeddings with cosine similarity. The detector also checks negation words such as `not`, `never`, and `unable`, so opposite requests are not accepted as duplicates only because their embeddings are close.
 

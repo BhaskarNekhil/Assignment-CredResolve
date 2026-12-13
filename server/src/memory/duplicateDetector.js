@@ -3,7 +3,7 @@ import { createEmbedding, embeddingModel } from "./embeddingService.js";
 import {
   listCases,
   searchSimilarCaseEmbeddings,
-  storageMode,
+  semanticSearchAvailable,
   upsertCaseEmbedding
 } from "../store/index.js";
 
@@ -37,7 +37,7 @@ function hasNegationConflict(left, right) {
 }
 
 async function findSemanticDuplicate(requestText, excludeCaseId) {
-  if (storageMode !== "postgres" || !config.openAiKey) return null;
+  if (!semanticSearchAvailable || !config.openAiKey) return null;
   const embedding = await createEmbedding(requestText);
   if (!embedding) return null;
   const candidates = await searchSimilarCaseEmbeddings(embedding, excludeCaseId);
