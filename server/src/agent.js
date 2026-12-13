@@ -1,5 +1,6 @@
 import OpenAI from "openai";
 import { config } from "./config.js";
+import { findDuplicateCase } from "./memory/duplicateDetector.js";
 import { executeTool, toolDefinitions } from "./tools.js";
 
 const client = config.openAiKey ? new OpenAI({ apiKey: config.openAiKey }) : null;
@@ -72,6 +73,18 @@ function fallbackDecision(messages, previous = {}) {
 }
 
 export async function decide(messages, previous = {}) {
+  const duplicate = await findDuplicateCase(messages, previous.id);
+  if (duplicate) {
+    return cleanDecision({
+      classification: "duplicate",
+      confidence: duplicate.score,
+      status: "CLASSIFIED",
+      reply: `This request looks like a duplicate of "${duplicate.title}". I found a ${Math.round(duplicate.score * 100)}% match in the case history.`,
+      reasoning: "The request shares the same meaningful terms and user-reported problem as an existing case.",
+      actions: ["duplicate_detector"],
+      evidence: [{ type: "duplicate_match", caseId: duplicate.caseId, title: duplicate.title, similarity: duplicate.score }]
+    });
+  }
   if (!client) return fallbackDecision(messages, previous);
   const input = messages.map((item) => ({ role: item.role, content: item.content }));
   let response = await client.responses.create({ model: config.openAiModel, instructions: instruction, input, tools: toolDefinitions });

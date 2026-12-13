@@ -22,7 +22,7 @@ app.post("/api/cases", async (req, res, next) => {
   try {
     if (!req.body?.message?.trim()) return res.status(400).json({ error: "message is required" });
     const record = await createCase({ title: req.body.title, message: req.body.message.trim() });
-    const decision = await decide(record.messages);
+    const decision = await decide(record.messages, record);
     const updated = await updateCase(record.id, (current) => ({
       classification: decision.classification,
       confidence: decision.confidence,
