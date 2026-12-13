@@ -15,10 +15,10 @@ function App() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
-  const refresh = async () => {
+  const refresh = async (caseId = selectedId) => {
     const rows = await api.listCases();
     setCases(rows);
-    if (selectedId) setSelected(await api.getCase(selectedId));
+    if (caseId) setSelected(await api.getCase(caseId));
   };
 
   useEffect(() => { refresh().catch((err) => setError(err.message)); }, []);
@@ -33,7 +33,7 @@ function App() {
     setLoading(true); setError("");
     try {
       const created = await api.createCase(message);
-      setSelectedId(created.id); setSelected(created); await refresh();
+      setSelectedId(created.id); setSelected(created); await refresh(created.id);
     } catch (err) { setError(err.message); } finally { setLoading(false); }
   }
 
@@ -43,7 +43,7 @@ function App() {
     setLoading(true); setError("");
     try {
       const updated = await api.sendMessage(current.id, draft.trim());
-      setSelected(updated); setDraft(""); await refresh();
+      setSelected(updated); setDraft(""); await refresh(updated.id);
     } catch (err) { setError(err.message); } finally { setLoading(false); }
   }
 
