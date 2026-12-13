@@ -1,0 +1,3 @@
+2026-12-13T09:02:00Z INFO dialer policy check hour=18 allowed=true
+2026-12-13T19:01:08Z INFO dialer policy check hour=19 allowed=false reason=quiet_hours
+

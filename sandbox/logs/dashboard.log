@@ -1,0 +1,4 @@
+2026-12-13T08:42:10Z INFO dashboard collection_total=1248
+2026-12-13T08:43:02Z WARN dashboard collection_total=1248 expected=1284 source=cache
+2026-12-13T08:44:11Z INFO dashboard cache_refresh started
+

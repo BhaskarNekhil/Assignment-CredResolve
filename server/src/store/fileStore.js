@@ -1,8 +1,9 @@
 import fs from "node:fs/promises";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { randomUUID } from "node:crypto";
 
-const dataDirectory = path.resolve("server/data");
+const dataDirectory = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../data");
 const dataFile = path.join(dataDirectory, "issuepilot.json");
 
 const emptyDatabase = { cases: [], events: [] };

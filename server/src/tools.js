@@ -1,7 +1,8 @@
 import fs from "node:fs/promises";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 
-const sandbox = path.resolve("sandbox");
+const sandbox = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..", "sandbox");
 
 async function readSandbox(relativePath) {
   return fs.readFile(path.join(sandbox, relativePath), "utf8");
