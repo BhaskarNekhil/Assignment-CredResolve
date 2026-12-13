@@ -12,6 +12,20 @@ function hasRequirementSignal(text) {
 
 export function buildProductRequirement(messages, previous = {}) {
   const text = userText(messages);
+  const hasConflict = /\b(conflict|contradict|disagree|one stakeholder|another stakeholder)\b/i.test(text) || (/(allow|allowed|enable)/i.test(text) && /(block|blocked|disable|not allow)/i.test(text));
+  if (hasConflict) {
+    return {
+      classification: "feature",
+      confidence: 0.94,
+      status: "NEEDS_APPROVAL",
+      reply: "I found conflicting requirements. I preserved both positions and need an approved stakeholder decision before changing the requirement.",
+      nextQuestion: "Which stakeholder decision should become the approved requirement?",
+      reasoning: "The conversation contains incompatible requirements that cannot be resolved by silently selecting one.",
+      actions: ["conflict_detection", "approval_requested"],
+      evidence: [{ type: "requirement_conflict", message: text }],
+      artifact: { type: "conflict_record", title: "Conflicting requirement requires stakeholder decision", positions: ["Position A preserved", "Position B preserved"], status: "AWAITING_APPROVAL" }
+    };
+  }
   if (!hasRequirementSignal(text)) return null;
   if (!hasMeasurement(text)) {
     return {
