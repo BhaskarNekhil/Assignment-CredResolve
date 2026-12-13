@@ -32,6 +32,7 @@ app.post("/api/cases", async (req, res, next) => {
       status: decision.status,
       decisions: [...current.decisions, decision],
       actions: [...current.actions, ...decision.actions],
+      facts: decision.facts || current.facts,
       artifacts: decision.artifact ? [...current.artifacts, decision.artifact] : current.artifacts,
       messages: [...current.messages, { id: randomUUID(), role: "assistant", content: decision.reply, createdAt: new Date().toISOString() }]
     }));
@@ -54,6 +55,7 @@ app.post("/api/cases/:id/messages", async (req, res, next) => {
       confidence: decision.confidence,
       decisions: [...current.decisions, decision],
       actions: [...current.actions, ...decision.actions],
+      facts: decision.facts || current.facts,
       artifacts: decision.artifact ? [...current.artifacts, decision.artifact] : current.artifacts,
       messages: [...current.messages, userMessage, { id: randomUUID(), role: "assistant", content: decision.reply, createdAt: new Date().toISOString() }]
     }));

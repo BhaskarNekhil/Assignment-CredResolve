@@ -11,7 +11,12 @@ async function evaluate(item) {
   const messages = [{ role: "user", content: item.input }];
   const decision = item.id === "ambiguous-dashboard-bug"
     ? await investigateBug(messages)
-    : buildProductRequirement(messages);
+    : buildProductRequirement(messages, { facts: item.id === "measured-productivity-requirement" ? [
+      { key: "affectedUsers", value: "support agents" },
+      { key: "baseline", value: "20 tasks per day" },
+      { key: "target", value: "30 tasks per day" },
+      { key: "businessImpact", value: "reducing handling time" }
+    ] : [] });
   const passed = decision?.classification === item.expected.classification && decision?.status === item.expected.status;
   return { id: item.id, passed, actual: { classification: decision?.classification, status: decision?.status } };
 }

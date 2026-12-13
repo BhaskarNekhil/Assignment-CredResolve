@@ -2,8 +2,10 @@ import OpenAI from "openai";
 import { config } from "./config.js";
 import { guardDecision, guardToolCall } from "./guardrails.js";
 import { findDuplicateCase } from "./memory/duplicateDetector.js";
+import { gatherRequirementContext } from "./memory/requirements.js";
 import { executeTool, toolDefinitions } from "./tools.js";
 import { investigateBug } from "./workflows/bugWorkflow.js";
+import { investigateConfiguration } from "./workflows/configurationWorkflow.js";
 import { buildProductRequirement } from "./workflows/productWorkflow.js";
 
 const client = config.openAiKey ? new OpenAI({ apiKey: config.openAiKey }) : null;
@@ -58,6 +60,7 @@ function cleanDecision(value) {
     reasoning: value?.reasoning || "The request is still being clarified.",
     actions: Array.isArray(value?.actions) ? value.actions.map((action) => String(action)) : [],
     evidence: Array.isArray(value?.evidence) ? value.evidence : [],
+    facts: Array.isArray(value?.facts) ? value.facts : [],
     artifact: value?.artifact || null
   });
 }
@@ -107,6 +110,8 @@ function fallbackDecision(messages, previous = {}) {
 }
 
 export async function decide(messages, previous = {}) {
+  const context = gatherRequirementContext(messages, previous);
+  const contextPrevious = { ...previous, facts: context.facts };
   const duplicate = await findDuplicateCase(messages, previous.id);
   if (duplicate) {
     return cleanDecision({
@@ -116,16 +121,20 @@ export async function decide(messages, previous = {}) {
       reply: `This request looks like a duplicate of "${duplicate.title}". I found a ${Math.round(duplicate.score * 100)}% match in the case history.`,
       reasoning: "The request shares the same meaningful terms and user-reported problem as an existing case.",
       actions: ["duplicate_detector"],
-      evidence: [{ type: "duplicate_match", caseId: duplicate.caseId, title: duplicate.title, similarity: duplicate.score }]
+      evidence: [{ type: "duplicate_match", caseId: duplicate.caseId, title: duplicate.title, similarity: duplicate.score }],
+      facts: context.facts
     });
   }
-  const deterministicBugDecision = await investigateBug(messages);
-  if (deterministicBugDecision) return cleanDecision(deterministicBugDecision);
-  const deterministicProductDecision = buildProductRequirement(messages, previous);
-  if (deterministicProductDecision) return cleanDecision(deterministicProductDecision);
-  if (!client) return fallbackDecision(messages, previous);
+  const deterministicBugDecision = await investigateBug(messages, contextPrevious);
+  if (deterministicBugDecision) return cleanDecision({ ...deterministicBugDecision, facts: context.facts });
+  const deterministicConfigurationDecision = await investigateConfiguration(messages);
+  if (deterministicConfigurationDecision) return cleanDecision({ ...deterministicConfigurationDecision, facts: context.facts });
+  const deterministicProductDecision = buildProductRequirement(messages, contextPrevious);
+  if (deterministicProductDecision) return cleanDecision({ ...deterministicProductDecision, facts: context.facts });
+  if (!client) return cleanDecision({ ...fallbackDecision(messages, contextPrevious), facts: context.facts });
+  const contextInstruction = `${instruction}\nKnown facts: ${JSON.stringify(context.facts)}\nUnresolved questions: ${JSON.stringify(context.missing)}`;
   const input = messages.map((item) => ({ role: item.role, content: item.content }));
-  let response = await client.responses.create({ model: config.openAiModel, instructions: instruction, input, tools: toolDefinitions });
+  let response = await client.responses.create({ model: config.openAiModel, instructions: contextInstruction, input, tools: toolDefinitions });
   const usedActions = [];
   const evidence = [];
   for (let round = 0; round < 3; round += 1) {
@@ -140,11 +149,11 @@ export async function decide(messages, previous = {}) {
       evidence.push({ tool: call.name, result });
       outputs.push({ type: "function_call_output", call_id: call.call_id, output: JSON.stringify(result) });
     }
-    response = await client.responses.create({ model: config.openAiModel, instructions: instruction, previous_response_id: response.id, input: outputs, tools: toolDefinitions });
+    response = await client.responses.create({ model: config.openAiModel, instructions: contextInstruction, previous_response_id: response.id, input: outputs, tools: toolDefinitions });
   }
   let parsed;
   try { parsed = JSON.parse(response.output_text); } catch { parsed = fallbackDecision(messages, previous); }
-  const decision = cleanDecision(parsed);
+  const decision = cleanDecision({ ...parsed, facts: context.facts });
   return { ...decision, actions: [...new Set([...decision.actions, ...usedActions])], evidence: [...decision.evidence, ...evidence] };
 }
 

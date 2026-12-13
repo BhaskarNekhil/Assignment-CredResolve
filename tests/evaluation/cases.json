@@ -6,7 +6,7 @@
   },
   {
     "id": "measured-productivity-requirement",
-    "input": "Improve productivity from 20 tasks per day to 30 tasks per day for support agents.",
+    "input": "Improve productivity from 20 tasks per day to 30 tasks per day for support agents. The impact is reducing handling time.",
     "expected": { "classification": "feature", "status": "PRD_DRAFT" }
   },
   {

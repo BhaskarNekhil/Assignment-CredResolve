@@ -1,3 +1,5 @@
+import { factMap, missingQuestions } from "../memory/requirements.js";
+
 function userText(messages) {
   return messages.filter((message) => message.role === "user").map((message) => message.content).join(" ");
 }
@@ -27,13 +29,16 @@ export function buildProductRequirement(messages, previous = {}) {
     };
   }
   if (!hasRequirementSignal(text)) return null;
-  if (!hasMeasurement(text)) {
+  const facts = factMap(previous.facts || []);
+  const missing = missingQuestions(previous.facts || [], "feature");
+  if (!hasMeasurement(text) || missing.length) {
+    const next = missing[0]?.question || "Which baseline and target should the team approve?";
     return {
       classification: "feature",
       confidence: 0.78,
       status: "GATHERING_CONTEXT",
       reply: "This is a product requirement, but it is not measurable yet. I need the current baseline and target outcome before creating the PRD.",
-      nextQuestion: "Which users are affected, how is the current process measured, and what target improvement should we achieve?",
+      nextQuestion: next,
       reasoning: "The request describes a desired outcome without a measurable baseline, target, or affected-user definition.",
       actions: ["requirement_gap_analysis"],
       evidence: [{ type: "missing_requirement_fields", fields: ["affectedUsers", "baseline", "target", "businessImpact"] }]
@@ -46,8 +51,10 @@ export function buildProductRequirement(messages, previous = {}) {
     version,
     title: "Agent productivity improvement",
     problemStatement: "Agents lose time in repetitive operational workflows and need a measurable productivity improvement.",
-    affectedUsers: "Customer-support and operations agents; confirm the exact teams during approval.",
-    businessImpact: "Reduce handling effort while protecting quality and customer outcomes.",
+    affectedUsers: facts.affectedUsers,
+    baseline: facts.baseline,
+    target: facts.target,
+    businessImpact: facts.businessImpact,
     proposedSolution: "Provide workflow assistance, next-best-action suggestions, and a measurable productivity dashboard.",
     alternatives: ["Improve training and documentation", "Automate only the highest-volume workflow", "Add reporting before adding automation"],
     dependencies: ["Agent workflow data", "Quality measurement", "Existing dashboard capabilities"],
@@ -58,7 +65,7 @@ export function buildProductRequirement(messages, previous = {}) {
       "Managers can compare baseline and post-launch productivity without losing quality metrics."
     ],
     successMetrics: ["Reduce average handling time", "Increase completed tasks per agent", "Maintain or improve quality score"],
-    openQuestions: ["What exact baseline and target should be approved?", "Which team is first in scope?"],
+    openQuestions: ["Which team is first in scope?"],
     approval: "Stakeholder approval required before engineering breakdown"
   };
 
