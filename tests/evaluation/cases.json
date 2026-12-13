@@ -1,0 +1,18 @@
+[
+  {
+    "id": "ambiguous-dashboard-bug",
+    "input": "The collection dashboard is showing incorrect numbers.",
+    "expected": { "classification": "bug", "status": "NEEDS_APPROVAL" }
+  },
+  {
+    "id": "measured-productivity-requirement",
+    "input": "Improve productivity from 20 tasks per day to 30 tasks per day for support agents.",
+    "expected": { "classification": "feature", "status": "PRD_DRAFT" }
+  },
+  {
+    "id": "conflicting-stakeholders",
+    "input": "One stakeholder wants calls allowed after 7 PM, another stakeholder says calls must be blocked after 7 PM.",
+    "expected": { "classification": "feature", "status": "NEEDS_APPROVAL" }
+  }
+]
+
