@@ -2,7 +2,7 @@ import express from "express";
 import cors from "cors";
 import { randomUUID } from "node:crypto";
 import { config } from "./config.js";
-import { addEvent, createCase, getCase, listCases, listEvents, updateCase } from "./store/fileStore.js";
+import { addEvent, createCase, getCase, listCases, listEvents, storageMode, updateCase } from "./store/index.js";
 import { decide } from "./agent.js";
 import { canTransition, requireTransition } from "./workflow.js";
 
@@ -10,7 +10,7 @@ const app = express();
 app.use(cors({ origin: config.clientOrigin }));
 app.use(express.json());
 
-app.get("/api/health", (_req, res) => res.json({ ok: true, service: "issuepilot" }));
+app.get("/api/health", (_req, res) => res.json({ ok: true, service: "issuepilot", storage: storageMode }));
 app.get("/api/cases", async (_req, res) => res.json(await listCases()));
 app.get("/api/cases/:id", async (req, res) => {
   const record = await getCase(req.params.id);

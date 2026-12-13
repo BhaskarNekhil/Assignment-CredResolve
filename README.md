@@ -23,7 +23,23 @@ The dashboard contains quick-start prompts for the ambiguous dashboard bug, prod
 
 ## Architecture
 
-The React client calls the Express API. The API persists cases and audit events to `server/data/issuepilot.json`, invokes the agent orchestrator, and applies guarded workflow transitions. The OpenAI path can request `search_logs`, `inspect_policy`, `query_sample_data`, or `run_tests`; the fallback path keeps the demo deterministic when no key is configured.
+The React client calls the Express API. By default, the API persists cases and audit events to `server/data/issuepilot.json`. Set `DATABASE_MODE=postgres` to use the PostgreSQL connection pool and the `Assignment` database instead. The OpenAI path can request `search_logs`, `inspect_policy`, `query_sample_data`, or `run_tests`; the fallback path keeps the demo deterministic when no key is configured.
+
+## PostgreSQL memory
+
+Create a PostgreSQL database named `Assignment`, then put the local credentials in `server/.env`:
+
+```env
+DATABASE_MODE=postgres
+PGHOST=127.0.0.1
+PGPORT=5432
+PGUSER=postgres
+PGPASSWORD=your_local_password
+PGDATABASE=Assignment
+PGPOOL_MAX=10
+```
+
+On startup, IssuePilot creates the `cases` and `case_events` tables automatically. The pool stores conversation messages, facts, decisions, actions, artifacts, and audit events so the agent can reload memory across messages and server restarts.
 
 ## Safety boundaries
 
