@@ -51,6 +51,7 @@ export async function createCase(input) {
     decisions: [],
     actions: [],
     artifacts: [],
+    followUps: [],
     createdAt: now,
     updatedAt: now
   };

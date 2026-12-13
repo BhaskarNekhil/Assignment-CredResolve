@@ -24,4 +24,5 @@ CREATE TABLE IF NOT EXISTS case_events (
 
 CREATE INDEX IF NOT EXISTS cases_updated_at_idx ON cases(updated_at DESC);
 CREATE INDEX IF NOT EXISTS case_events_case_id_idx ON case_events(case_id, created_at);
+ALTER TABLE cases ADD COLUMN IF NOT EXISTS follow_ups JSONB NOT NULL DEFAULT '[]'::jsonb;
 

@@ -14,6 +14,7 @@ function mapCase(row) {
     decisions: row.decisions || [],
     actions: row.actions || [],
     artifacts: row.artifacts || [],
+    followUps: row.follow_ups || [],
     createdAt: row.created_at,
     updatedAt: row.updated_at
   };
@@ -49,9 +50,9 @@ export async function createCase(input) {
   };
   await withTransaction(async (client) => {
     await client.query(`
-      INSERT INTO cases (id, title, status, classification, confidence, messages, facts, decisions, actions, artifacts, created_at, updated_at)
-      VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7::jsonb, $8::jsonb, $9::jsonb, $10::jsonb, $11, $12)
-    `, [id, record.title, record.status, null, null, JSON.stringify(record.messages), "[]", "[]", "[]", "[]", now, now]);
+      INSERT INTO cases (id, title, status, classification, confidence, messages, facts, decisions, actions, artifacts, follow_ups, created_at, updated_at)
+      VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7::jsonb, $8::jsonb, $9::jsonb, $10::jsonb, $11::jsonb, $12, $13)
+    `, [id, record.title, record.status, null, null, JSON.stringify(record.messages), "[]", "[]", "[]", "[]", "[]", now, now]);
   });
   return record;
 }
@@ -63,11 +64,11 @@ export async function updateCase(caseId, updater) {
   await pool.query(`
     UPDATE cases SET title = $2, status = $3, classification = $4, confidence = $5,
       messages = $6::jsonb, facts = $7::jsonb, decisions = $8::jsonb,
-      actions = $9::jsonb, artifacts = $10::jsonb, updated_at = $11
+      actions = $9::jsonb, artifacts = $10::jsonb, follow_ups = $11::jsonb, updated_at = $12
     WHERE id = $1
   `, [updated.id, updated.title, updated.status, updated.classification, updated.confidence,
     JSON.stringify(updated.messages), JSON.stringify(updated.facts), JSON.stringify(updated.decisions),
-    JSON.stringify(updated.actions), JSON.stringify(updated.artifacts), updated.updatedAt]);
+    JSON.stringify(updated.actions), JSON.stringify(updated.artifacts), JSON.stringify(updated.followUps || []), updated.updatedAt]);
   return updated;
 }
 

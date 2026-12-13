@@ -51,6 +51,23 @@ function App() {
     setSelectedId(id); setSelected(await api.getCase(id));
   }
 
+  async function performAction(action) {
+    if (!current) return;
+    setLoading(true); setError("");
+    try {
+      const actions = {
+        submitApproval: () => api.submitApproval(current.id),
+        approve: () => api.approve(current.id),
+        reject: () => api.reject(current.id, "Reviewer requested more evidence"),
+        validate: () => api.validate(current.id),
+        ticket: () => api.createTicket(current.id, current.title, "Follow up on the investigation artifact and proposed resolution.")
+      };
+      const updated = await actions[action]();
+      setSelected(updated);
+      await refresh(updated.id);
+    } catch (err) { setError(err.message); } finally { setLoading(false); }
+  }
+
   return <div className="app-shell">
     <aside className="sidebar">
       <div className="brand"><span className="brand-mark">✦</span><span>IssuePilot</span></div>
@@ -61,7 +78,7 @@ function App() {
     <main className="main-content">
       <header className="topbar"><div><span className="eyebrow">ENGINEERING OPERATIONS</span><h1>Command center</h1></div><div className="status-dot">● Demo environment</div></header>
       {error && <div className="error-banner">{error}</div>}
-      {!current ? <Dashboard stats={stats} samples={samples} onCreate={createCase} cases={cases} onSelect={selectCase} /> : <CaseWorkspace current={current} draft={draft} setDraft={setDraft} onSend={sendMessage} loading={loading} onBack={() => { setSelected(null); setSelectedId(null); }} />}
+      {!current ? <Dashboard stats={stats} samples={samples} onCreate={createCase} cases={cases} onSelect={selectCase} /> : <CaseWorkspace current={current} draft={draft} setDraft={setDraft} onSend={sendMessage} onAction={performAction} loading={loading} onBack={() => { setSelected(null); setSelectedId(null); }} />}
     </main>
   </div>;
 }
@@ -80,9 +97,14 @@ function Dashboard({ stats, samples, onCreate, cases, onSelect }) {
 
 function Stat({ label, value }) { return <div className="stat"><span>{label}</span><strong>{value}</strong></div>; }
 
-function CaseWorkspace({ current, draft, setDraft, onSend, loading, onBack }) {
+function CaseWorkspace({ current, draft, setDraft, onSend, onAction, loading, onBack }) {
   const latest = current.decisions?.at(-1);
-  return <section className="workspace"><button className="back-button" onClick={onBack}>← Back to command center</button><div className="workspace-header"><div><span className="eyebrow">CASE {current.id.slice(0, 8).toUpperCase()}</span><h2>{current.title}</h2></div><span className={`status-pill ${current.status.toLowerCase()}`}>{current.status.replaceAll("_", " ")}</span></div><div className="workspace-grid"><div className="card conversation"><div className="card-heading"><div><span className="eyebrow">ACTIVE CONVERSATION</span><h3>Agent workspace</h3></div><span className="live-indicator">● Live</span></div><div className="messages">{current.messages.map((message) => <div className={`message ${message.role}`} key={message.id}><div className="avatar">{message.role === "user" ? "Y" : "✦"}</div><div><span className="message-role">{message.role === "user" ? "You" : "IssuePilot"}</span><p>{message.content}</p></div></div>)}{loading && <div className="agent-thinking"><span className="spinner" /> Agent is thinking and checking context…</div>}</div><form className="composer" onSubmit={onSend}><input value={draft} onChange={(event) => setDraft(event.target.value)} placeholder="Add context or answer the agent…" disabled={loading} /><button disabled={loading || !draft.trim()}>Send ↗</button></form></div><aside className="case-sidebar"><div className="card insight-card"><span className="eyebrow">CLASSIFICATION</span><div className="classification"><span className="classification-icon">{current.classification === "feature" ? "◆" : "⚠"}</span><div><h3>{current.classification || "Unclassified"}</h3><small>{Math.round((current.confidence || 0) * 100)}% confidence</small></div></div><div className="confidence"><span style={{ width: `${(current.confidence || 0) * 100}%` }} /></div>{latest?.reasoning && <p className="reasoning">{latest.reasoning}</p>}</div><div className="card insight-card"><span className="eyebrow">NEXT ACTION</span><h3>{latest?.nextQuestion || "Review the investigation timeline"}</h3>{latest?.actions?.length ? <div className="action-list">{latest.actions.map((action) => <span key={action}>✓ {action.replaceAll("_", " ")}</span>)}</div> : <p className="muted">The agent will ask for the next missing fact.</p>}</div></aside></div><div className="card timeline-card"><div className="card-heading"><div><span className="eyebrow">AUDIT TRAIL</span><h3>Decision timeline</h3></div></div>{(current.timeline || []).map((event) => <div className="timeline-row" key={event.id}><span className="timeline-dot" /><div><strong>{event.summary}</strong><small>{event.type.replaceAll("_", " ")} · {new Date(event.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</small></div></div>)}</div></section>;
+  return <section className="workspace"><button className="back-button" onClick={onBack}>← Back to command center</button><div className="workspace-header"><div><span className="eyebrow">CASE {current.id.slice(0, 8).toUpperCase()}</span><h2>{current.title}</h2></div><span className={`status-pill ${current.status.toLowerCase()}`}>{current.status.replaceAll("_", " ")}</span></div><div className="workspace-grid"><div className="card conversation"><div className="card-heading"><div><span className="eyebrow">ACTIVE CONVERSATION</span><h3>Agent workspace</h3></div><span className="live-indicator">● Live</span></div><div className="messages">{current.messages.map((message) => <div className={`message ${message.role}`} key={message.id}><div className="avatar">{message.role === "user" ? "Y" : "✦"}</div><div><span className="message-role">{message.role === "user" ? "You" : "IssuePilot"}</span><p>{message.content}</p></div></div>)}{loading && <div className="agent-thinking"><span className="spinner" /> Agent is thinking and checking context…</div>}</div><form className="composer" onSubmit={onSend}><input value={draft} onChange={(event) => setDraft(event.target.value)} placeholder="Add context or answer the agent…" disabled={loading} /><button disabled={loading || !draft.trim()}>Send ↗</button></form></div><aside className="case-sidebar"><div className="card insight-card"><span className="eyebrow">CLASSIFICATION</span><div className="classification"><span className="classification-icon">{current.classification === "feature" ? "◆" : "⚠"}</span><div><h3>{current.classification || "Unclassified"}</h3><small>{Math.round((current.confidence || 0) * 100)}% confidence</small></div></div><div className="confidence"><span style={{ width: `${(current.confidence || 0) * 100}%` }} /></div>{latest?.reasoning && <p className="reasoning">{latest.reasoning}</p>}</div><div className="card insight-card"><span className="eyebrow">NEXT ACTION</span><h3>{latest?.nextQuestion || "Review the investigation timeline"}</h3>{latest?.actions?.length ? <div className="action-list">{latest.actions.map((action) => <span key={action}>✓ {action.replaceAll("_", " ")}</span>)}</div> : <p className="muted">The agent will ask for the next missing fact.</p>}</div></aside></div><WorkflowActions current={current} onAction={onAction} /><div className="card timeline-card"><div className="card-heading"><div><span className="eyebrow">AUDIT TRAIL</span><h3>Decision timeline</h3></div></div>{(current.timeline || []).map((event) => <div className="timeline-row" key={event.id}><span className="timeline-dot" /><div><strong>{event.summary}</strong><small>{event.type.replaceAll("_", " ")} · {new Date(event.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</small></div></div>)}</div></section>;
+}
+
+function WorkflowActions({ current, onAction }) {
+  const isApprovalReady = ["PRD_DRAFT", "INVESTIGATING"].includes(current.status);
+  return <div className="card workflow-actions"><div><span className="eyebrow">OWNERSHIP</span><h3>Continue the case</h3><p className="muted">Actions are recorded in the audit trail.</p></div><div className="action-buttons">{isApprovalReady && <button onClick={() => onAction("submitApproval")}>Request approval</button>}{current.status === "NEEDS_APPROVAL" && <><button onClick={() => onAction("approve")}>Approve for validation</button><button className="secondary" onClick={() => onAction("reject")}>Reject and reopen</button></>}{current.status === "VALIDATING" && <button onClick={() => onAction("validate")}>Run validation</button>}{["ESCALATED", "REOPENED", "RESOLVED"].includes(current.status) && <button className="secondary" onClick={() => onAction("ticket")}>Create engineering ticket</button>}</div></div>;
 }
 
 export default App;

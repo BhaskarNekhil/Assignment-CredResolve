@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 import { config } from "./config.js";
 import { addEvent, createCase, getCase, listCases, listEvents, semanticSearchAvailable, storageMode, updateCase } from "./store/index.js";
 import { decide } from "./agent.js";
+import { executeTool } from "./tools.js";
 import { canTransition, requireTransition } from "./workflow.js";
 
 const app = express();
@@ -54,6 +55,80 @@ app.post("/api/cases/:id/messages", async (req, res, next) => {
     }));
     await addEvent(record.id, { type: "agent_turn", summary: decision.reply, metadata: { actions: decision.actions } });
     return res.json({ ...updated, decision });
+  } catch (error) { return next(error); }
+});
+
+app.post("/api/cases/:id/submit-approval", async (req, res, next) => {
+  try {
+    const record = await getCase(req.params.id);
+    if (!record) return res.status(404).json({ error: "Case not found" });
+    if (!canTransition(record.status, "NEEDS_APPROVAL")) return res.status(400).json({ error: `Cannot submit ${record.status} for approval` });
+    const updated = await updateCase(record.id, (current) => ({ status: "NEEDS_APPROVAL", actions: [...current.actions, "approval_requested"] }));
+    await addEvent(record.id, { type: "approval_requested", summary: "Human approval requested" });
+    return res.json(updated);
+  } catch (error) { return next(error); }
+});
+
+app.post("/api/cases/:id/approve", async (req, res, next) => {
+  try {
+    const record = await getCase(req.params.id);
+    if (!record) return res.status(404).json({ error: "Case not found" });
+    if (!canTransition(record.status, "VALIDATING")) return res.status(400).json({ error: `Cannot approve a case in ${record.status}` });
+    const updated = await updateCase(record.id, (current) => ({ status: "VALIDATING", actions: [...current.actions, "approval_approved"] }));
+    await addEvent(record.id, { type: "approval_granted", summary: "Human approval granted; validation started" });
+    return res.json(updated);
+  } catch (error) { return next(error); }
+});
+
+app.post("/api/cases/:id/reject", async (req, res, next) => {
+  try {
+    const record = await getCase(req.params.id);
+    if (!record) return res.status(404).json({ error: "Case not found" });
+    if (!canTransition(record.status, "REOPENED")) return res.status(400).json({ error: `Cannot reject a case in ${record.status}` });
+    const reason = req.body?.reason || "Human reviewer requested more investigation";
+    const updated = await updateCase(record.id, (current) => ({ status: "REOPENED", actions: [...current.actions, "approval_rejected"], decisions: [...current.decisions, { type: "rejection", reason }] }));
+    await addEvent(record.id, { type: "approval_rejected", summary: reason });
+    return res.json(updated);
+  } catch (error) { return next(error); }
+});
+
+app.post("/api/cases/:id/validate", async (req, res, next) => {
+  try {
+    const record = await getCase(req.params.id);
+    if (!record) return res.status(404).json({ error: "Case not found" });
+    if (record.status !== "VALIDATING") return res.status(400).json({ error: "Case must be in VALIDATING state" });
+    const result = await executeTool("run_tests");
+    const nextStatus = result.passed ? "RESOLVED" : "REOPENED";
+    const updated = await updateCase(record.id, (current) => ({
+      status: nextStatus,
+      actions: [...current.actions, result.passed ? "validation_passed" : "validation_failed"],
+      artifacts: [...current.artifacts, { type: "validation_report", result }]
+    }));
+    await addEvent(record.id, { type: "validation_completed", summary: result.passed ? "Validation passed; case resolved" : "Validation failed; case reopened", metadata: result });
+    return res.json({ ...updated, validation: result });
+  } catch (error) { return next(error); }
+});
+
+app.post("/api/cases/:id/tickets", async (req, res, next) => {
+  try {
+    const record = await getCase(req.params.id);
+    if (!record) return res.status(404).json({ error: "Case not found" });
+    const ticket = { type: "engineering_ticket", id: `ENG-${randomUUID().slice(0, 8).toUpperCase()}`, title: req.body?.title || record.title, description: req.body?.description || "Generated from the approved case investigation", status: "OPEN" };
+    const updated = await updateCase(record.id, (current) => ({ artifacts: [...current.artifacts, ticket], actions: [...current.actions, "engineering_ticket_created"] }));
+    await addEvent(record.id, { type: "ticket_created", summary: `${ticket.id} created for human engineering follow-up` });
+    return res.status(201).json({ ...updated, ticket });
+  } catch (error) { return next(error); }
+});
+
+app.post("/api/cases/:id/follow-ups", async (req, res, next) => {
+  try {
+    const record = await getCase(req.params.id);
+    if (!record) return res.status(404).json({ error: "Case not found" });
+    if (!req.body?.message?.trim()) return res.status(400).json({ error: "message is required" });
+    const followUp = { id: randomUUID(), message: req.body.message.trim(), owner: req.body.owner || "IssuePilot", dueAt: req.body.dueAt || null, status: "PENDING", createdAt: new Date().toISOString() };
+    const updated = await updateCase(record.id, (current) => ({ followUps: [...(current.followUps || []), followUp], actions: [...current.actions, "follow_up_created"] }));
+    await addEvent(record.id, { type: "follow_up_created", summary: followUp.message, metadata: followUp });
+    return res.status(201).json({ ...updated, followUp });
   } catch (error) { return next(error); }
 });
 
