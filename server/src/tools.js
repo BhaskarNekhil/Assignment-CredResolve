@@ -1,6 +1,7 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { guardToolCall } from "./guardrails.js";
 
 const sandbox = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..", "sandbox");
 
@@ -135,6 +136,7 @@ export const toolDefinitions = [
 ];
 
 export async function executeTool(name, args = {}) {
+  guardToolCall(name, args);
   if (name === "search_logs") {
     const [dashboard, dialer] = await Promise.all([
       readSandbox("logs/dashboard.log"),

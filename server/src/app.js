@@ -5,6 +5,7 @@ import { config } from "./config.js";
 import { addEvent, createCase, getCase, listCases, listEvents, semanticSearchAvailable, storageMode, updateCase } from "./store/index.js";
 import { decide } from "./agent.js";
 import { executeTool } from "./tools.js";
+import { validateInput } from "./guardrails.js";
 import { canTransition, requireTransition } from "./workflow.js";
 
 const app = express();
@@ -21,8 +22,9 @@ app.get("/api/cases/:id", async (req, res) => {
 
 app.post("/api/cases", async (req, res, next) => {
   try {
-    if (!req.body?.message?.trim()) return res.status(400).json({ error: "message is required" });
-    const record = await createCase({ title: req.body.title, message: req.body.message.trim() });
+    const input = validateInput(req.body?.message);
+    if (!input.ok) return res.status(400).json({ error: input.error });
+    const record = await createCase({ title: req.body.title, message: input.value });
     const decision = await decide(record.messages, record);
     const updated = await updateCase(record.id, (current) => ({
       classification: decision.classification,
@@ -42,8 +44,9 @@ app.post("/api/cases/:id/messages", async (req, res, next) => {
   try {
     const record = await getCase(req.params.id);
     if (!record) return res.status(404).json({ error: "Case not found" });
-    if (!req.body?.message?.trim()) return res.status(400).json({ error: "message is required" });
-    const userMessage = { id: randomUUID(), role: "user", content: req.body.message.trim(), createdAt: new Date().toISOString() };
+    const input = validateInput(req.body?.message);
+    if (!input.ok) return res.status(400).json({ error: input.error });
+    const userMessage = { id: randomUUID(), role: "user", content: input.value, createdAt: new Date().toISOString() };
     const decision = await decide([...record.messages, userMessage], record);
     const updated = await updateCase(record.id, (current) => ({
       status: decision.status,

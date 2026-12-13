@@ -1,5 +1,6 @@
 import OpenAI from "openai";
 import { config } from "./config.js";
+import { guardDecision, guardToolCall } from "./guardrails.js";
 import { findDuplicateCase } from "./memory/duplicateDetector.js";
 import { executeTool, toolDefinitions } from "./tools.js";
 import { investigateBug } from "./workflows/bugWorkflow.js";
@@ -48,7 +49,7 @@ function cleanDecision(value) {
   const allowed = ["bug", "feature", "enhancement", "configuration", "duplicate"];
   const statuses = ["GATHERING_CONTEXT", "CLASSIFIED", "INVESTIGATING", "PRD_DRAFT", "NEEDS_APPROVAL", "VALIDATING", "RESOLVED", "ESCALATED", "REOPENED"];
   const classification = allowed.includes(value?.classification) ? value.classification : "bug";
-  return {
+  return guardDecision({
     classification,
     confidence: Math.min(1, Math.max(0, Number(value?.confidence) || 0.5)),
     status: statuses.includes(value?.status) ? value.status : "GATHERING_CONTEXT",
@@ -58,7 +59,7 @@ function cleanDecision(value) {
     actions: Array.isArray(value?.actions) ? value.actions.map((action) => String(action)) : [],
     evidence: Array.isArray(value?.evidence) ? value.evidence : [],
     artifact: value?.artifact || null
-  };
+  });
 }
 
 function fallbackDecision(messages, previous = {}) {
@@ -133,7 +134,8 @@ export async function decide(messages, previous = {}) {
     const outputs = [];
     for (const call of calls) {
       const args = JSON.parse(call.arguments || "{}");
-      const result = await executeTool(call.name, args);
+      const safeCall = guardToolCall(call.name, args);
+      const result = await executeTool(safeCall.name, safeCall.args);
       usedActions.push(call.name);
       evidence.push({ tool: call.name, result });
       outputs.push({ type: "function_call_output", call_id: call.call_id, output: JSON.stringify(result) });
