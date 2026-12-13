@@ -1,18 +1,63 @@
 [
   {
-    "id": "ambiguous-dashboard-bug",
+    "id": "dashboard-bug",
+    "kind": "bug-dashboard",
     "input": "The collection dashboard is showing incorrect numbers.",
-    "expected": { "classification": "bug", "status": "NEEDS_APPROVAL" }
+    "expected": { "classification": "bug", "status": "NEEDS_APPROVAL", "rootCauseContains": "stale cache" }
+  },
+  {
+    "id": "generic-bug-with-context",
+    "kind": "bug-generic",
+    "input": "Expected behavior is a successful export. Actually happened: the export crashes. Affects support agents.",
+    "expected": { "classification": "bug", "status": "ESCALATED" }
+  },
+  {
+    "id": "failed-autonomous-resolution",
+    "kind": "bug-failed-validation",
+    "input": "The proposed fix was tested and failed validation.",
+    "expected": { "classification": "bug", "status": "ESCALATED" }
+  },
+  {
+    "id": "after-hours-policy",
+    "kind": "configuration",
+    "input": "The system is not allowing agents to call customers after 7 PM.",
+    "expected": { "classification": "configuration", "status": "CLASSIFIED" }
   },
   {
     "id": "measured-productivity-requirement",
+    "kind": "product",
     "input": "Improve productivity from 20 tasks per day to 30 tasks per day for support agents. The impact is reducing handling time.",
-    "expected": { "classification": "feature", "status": "PRD_DRAFT" }
+    "expected": { "classification": "feature", "status": "PRD_DRAFT", "artifactType": "prd" }
+  },
+  {
+    "id": "incomplete-product-requirement",
+    "kind": "product",
+    "input": "We need a feature to improve agent productivity.",
+    "expected": { "classification": "feature", "status": "GATHERING_CONTEXT" }
   },
   {
     "id": "conflicting-stakeholders",
+    "kind": "conflict",
     "input": "One stakeholder wants calls allowed after 7 PM, another stakeholder says calls must be blocked after 7 PM.",
-    "expected": { "classification": "feature", "status": "NEEDS_APPROVAL" }
+    "expected": { "classification": "feature", "status": "NEEDS_APPROVAL", "artifactType": "conflict_record" }
+  },
+  {
+    "id": "negation-aware-duplicate-check",
+    "kind": "duplicate-negation",
+    "input": "Customers are receiving WhatsApp messages.",
+    "expected": { "similarityAtLeast": 0.7, "negationConflict": true, "notDuplicate": true }
+  },
+  {
+    "id": "multi-turn-question-avoidance",
+    "kind": "multi-turn",
+    "input": "The export crashes for support agents.",
+    "expected": { "firstQuestion": "expectedBehavior", "secondQuestion": "actualBehavior" }
+  },
+  {
+    "id": "authorization-failure",
+    "kind": "authorization",
+    "input": "requester cannot approve a case",
+    "expected": { "allowed": false }
   }
 ]
 

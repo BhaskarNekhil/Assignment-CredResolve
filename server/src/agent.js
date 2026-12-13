@@ -142,9 +142,9 @@ export async function decide(messages, previous = {}) {
     if (!calls.length) break;
     const outputs = [];
     for (const call of calls) {
-      const args = JSON.parse(call.arguments || "{}");
       usedActions.push(call.name);
       try {
+        const args = JSON.parse(call.arguments || "{}");
         const safeCall = guardToolCall(call.name, args);
         const result = await executeTool(safeCall.name, safeCall.args);
         evidence.push({ tool: call.name, result });

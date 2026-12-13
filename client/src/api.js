@@ -21,6 +21,8 @@ export const api = {
   reject: (id, reason) => request(`/cases/${id}/reject`, { method: "POST", body: JSON.stringify({ reason }) }),
   validate: (id) => request(`/cases/${id}/validate`, { method: "POST" }),
   createTicket: (id, title, description) => request(`/cases/${id}/tickets`, { method: "POST", body: JSON.stringify({ title, description }) }),
-  createFollowUp: (id, message, dueAt) => request(`/cases/${id}/follow-ups`, { method: "POST", body: JSON.stringify({ message, dueAt }) })
+  createFollowUp: (id, message, dueAt) => request(`/cases/${id}/follow-ups`, { method: "POST", body: JSON.stringify({ message, dueAt }) }),
+  completeFollowUp: (id, followUpId) => request(`/cases/${id}/follow-ups/${followUpId}/complete`, { method: "POST" }),
+  updateTicket: (id, ticketId, status) => request(`/cases/${id}/tickets/${ticketId}`, { method: "PATCH", body: JSON.stringify({ status }) })
 };
 

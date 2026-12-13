@@ -16,7 +16,7 @@ export async function investigateBug(messages, previous = {}) {
   const text = userText(messages);
   const dashboardBug = text.includes("dashboard") && (text.includes("incorrect") || text.includes("wrong") || text.includes("number"));
   const failedResolution = text.includes("test") && (text.includes("fail") || text.includes("failed"));
-  const genericBug = /\b(bug|broken|error|crash|not working|slow|incorrect|wrong)\b/i.test(text) || previous.classification === "bug";
+  const genericBug = /\b(bug|broken|error|crash(?:es|ed|ing)?|not working|slow|incorrect|wrong)\b/i.test(text) || previous.classification === "bug";
   if (!dashboardBug && !failedResolution && !genericBug) return null;
 
   const actions = [];

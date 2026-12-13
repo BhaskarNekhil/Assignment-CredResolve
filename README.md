@@ -98,6 +98,7 @@ The React client provides:
 - Recent cases and case status
 
 The client communicates with Express through `client/src/api.js`. It never calls OpenAI directly; the API key remains on the server.
+It also exposes follow-up creation/completion and ticket status updates so ownership continues after classification.
 
 ## Server architecture
 
@@ -118,6 +119,8 @@ User request
 → Validation
 → Resolved, reopened, or escalated
 ```
+
+The API records request IDs, tool duration/success, actor role, decisions, approvals, corrections, blockers, dependencies, follow-ups, tickets, and status changes. The default demo actor is an operator; production identity should be supplied by an authenticated gateway through the role headers used by the route checks.
 
 Supported workflow states:
 
@@ -245,6 +248,12 @@ Guardrails are applied at three boundaries:
 
 The agent returns a concise evidence-based reasoning summary. It does not expose private chain-of-thought.
 
+## Documentation and limitations
+
+- [`docs/evaluation.md`](docs/evaluation.md) describes the deterministic assignment cases and expected outcomes.
+- [`docs/demo-script.md`](docs/demo-script.md) provides the local end-to-end walkthrough.
+- [`docs/limitations.md`](docs/limitations.md) lists sandbox, OpenAI, pgvector, identity, and integration limitations.
+
 ## Folder structure
 
 Descriptions use three words for each major folder.
@@ -292,4 +301,6 @@ npm run evaluate
 ```
 
 The evaluation covers dashboard bug investigation, measured PRD generation, and conflicting stakeholder requirements. Results are written to `tests/evaluation/evaluation-results.json`.
+
+The full suite also checks generic and failed-validation bug paths, configuration-vs-bug classification, incomplete requirements, multi-turn question avoidance, negation-aware duplicate handling, and authorization failures. See [`docs/evaluation.md`](docs/evaluation.md) for the complete scenario script.
 
