@@ -83,3 +83,11 @@ export async function listEvents(caseId) {
   return database.events.filter((event) => event.caseId === caseId);
 }
 
+export async function upsertCaseEmbedding() {
+  return undefined;
+}
+
+export async function searchSimilarCaseEmbeddings() {
+  return [];
+}
+

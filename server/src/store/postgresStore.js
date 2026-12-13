@@ -92,3 +92,38 @@ export async function listEvents(caseId) {
   }));
 }
 
+function vectorLiteral(embedding) {
+  if (!Array.isArray(embedding) || embedding.some((value) => !Number.isFinite(value))) {
+    throw new Error("Invalid embedding vector");
+  }
+  return `[${embedding.join(",")}]`;
+}
+
+export async function upsertCaseEmbedding(caseId, embedding, sourceText, model) {
+  const now = new Date().toISOString();
+  await pool.query(`
+    INSERT INTO case_embeddings (case_id, embedding, source_text, model, created_at, updated_at)
+    VALUES ($1, $2::vector, $3, $4, $5, $5)
+    ON CONFLICT (case_id) DO UPDATE SET embedding = EXCLUDED.embedding,
+      source_text = EXCLUDED.source_text, model = EXCLUDED.model, updated_at = EXCLUDED.updated_at
+  `, [caseId, vectorLiteral(embedding), sourceText, model, now]);
+}
+
+export async function searchSimilarCaseEmbeddings(embedding, excludeCaseId, limit = 5) {
+  const { rows } = await pool.query(`
+    SELECT c.id, c.title, ce.source_text,
+      1 - (ce.embedding <=> $1::vector) AS similarity
+    FROM case_embeddings ce
+    JOIN cases c ON c.id = ce.case_id
+    WHERE c.id <> $2
+    ORDER BY ce.embedding <=> $1::vector
+    LIMIT $3
+  `, [vectorLiteral(embedding), excludeCaseId || "", limit]);
+  return rows.map((row) => ({
+    caseId: row.id,
+    title: row.title,
+    sourceText: row.source_text,
+    score: Number(Number(row.similarity).toFixed(4))
+  }));
+}
+

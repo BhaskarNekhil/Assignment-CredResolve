@@ -1,3 +1,5 @@
+CREATE EXTENSION IF NOT EXISTS vector;
+
 CREATE TABLE IF NOT EXISTS cases (
   id TEXT PRIMARY KEY,
   title TEXT NOT NULL,
@@ -20,6 +22,15 @@ CREATE TABLE IF NOT EXISTS case_events (
   summary TEXT NOT NULL,
   metadata JSONB NOT NULL DEFAULT '{}'::jsonb,
   created_at TIMESTAMPTZ NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS case_embeddings (
+  case_id TEXT PRIMARY KEY REFERENCES cases(id) ON DELETE CASCADE,
+  embedding vector(1536) NOT NULL,
+  source_text TEXT NOT NULL,
+  model TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL,
+  updated_at TIMESTAMPTZ NOT NULL
 );
 
 CREATE INDEX IF NOT EXISTS cases_updated_at_idx ON cases(updated_at DESC);
