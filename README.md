@@ -253,12 +253,10 @@ Descriptions use three words for each major folder.
 issuepilot/
 ├── client/                         # React user interface
 │   └── src/                        # Frontend source files
-│       ├── api/                    # Backend request helpers
-│       ├── components/             # Reusable interface pieces
-│       ├── features/               # Case feature modules
-│       ├── pages/                  # Application screen views
-│       ├── hooks/                  # React state helpers
-│       └── styles/                 # Visual design styles
+│       ├── App.jsx                 # Main interface component
+│       ├── api.js                  # Backend request helper
+│       ├── main.jsx                # React application entry
+│       └── styles.css              # Visual design styles
 │
 ├── server/                         # Express application server
 │   └── src/                        # Backend source files
@@ -269,7 +267,8 @@ issuepilot/
 │       ├── tests/                  # Backend behavior tests
 │       ├── agent.js                # AI orchestration logic
 │       ├── tools.js                # Sandbox tool registry
-│       ├── guardrails.js           # Input output protections
+│       ├── guardrails.js           # Boundary validation logic
+│       ├── workflow.js             # Case state transitions
 │       └── app.js                  # Express route configuration
 │
 ├── sandbox/                        # Safe mock integrations
@@ -277,13 +276,11 @@ issuepilot/
 │   ├── data/                       # Sample database records
 │   ├── api/                        # Sample API responses
 │   ├── source/                     # Sample application source
-│   ├── tests/                      # Sample validation tests
 │   ├── config/                     # Sample policy configuration
 │   └── knowledge/                  # Historical knowledge documents
 │
 ├── tests/evaluation/               # Assignment evaluation suite
-├── docs/                           # Architecture evaluation guides
-└── scripts/                        # Setup demonstration utilities
+└── docs/                           # Architecture evaluation guides
 ```
 
 ## Evaluation
