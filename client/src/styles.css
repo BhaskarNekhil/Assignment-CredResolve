@@ -37,6 +37,12 @@ h3 { font-size: 16px; margin: 6px 0 0; letter-spacing: -.03em; }
 .dashboard-grid { display: grid; grid-template-columns: 1.25fr 1fr; gap: 18px; }
 .card { padding: 22px; }
 .sample-button, .recent-row { border: 0; border-bottom: 1px solid #263642; background: transparent; color: #c3d0d8; width: 100%; padding: 17px 0; text-align: left; display: flex; gap: 13px; align-items: center; }
+.new-question-form { display: flex; flex-direction: column; gap: 10px; margin: 20px 0 24px; }
+.new-question-form textarea { resize: vertical; min-height: 88px; background: #0d161f; border: 1px solid #2a3c48; color: #e8f0f4; padding: 13px 14px; border-radius: 8px; outline: none; line-height: 1.5; }
+.new-question-form textarea:focus { border-color: #77f0c4; }
+.new-question-form button { align-self: flex-start; border: 0; border-radius: 8px; padding: 11px 15px; background: #77f0c4; color: #0b1119; font-weight: 800; }
+.new-question-form button:disabled { opacity: .45; cursor: not-allowed; }
+.sample-label { display: block; color: #6d8292; font: 500 10px 'DM Mono', monospace; letter-spacing: .14em; margin-bottom: 3px; }
 .sample-button:last-child, .recent-row:last-child { border-bottom: 0; }
 .sample-button span { color: #77f0c4; }.sample-button b, .recent-row > b { margin-left: auto; color: #718693; }.sample-button:hover, .recent-row:hover { color: #77f0c4; }
 .recent-row strong, .recent-row small { display: block; }.recent-row strong { font-size: 13px; font-weight: 600; }.recent-row small { color: #718693; margin-top: 4px; font: 10px 'DM Mono', monospace; text-transform: uppercase; }.case-icon { color: #efb070; }
