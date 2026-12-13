@@ -1,0 +1,6 @@
+[
+  { "id": "col-101", "amount": 420, "status": "completed", "date": "2026-12-13" },
+  { "id": "col-102", "amount": 864, "status": "completed", "date": "2026-12-13" },
+  { "id": "col-103", "amount": 36, "status": "pending", "date": "2026-12-13" }
+]
+
