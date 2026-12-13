@@ -54,7 +54,7 @@ export async function investigateBug(messages) {
     nextQuestion: "Approve the proposed cache-refresh fix for validation?",
     reasoning: rootCause,
     actions,
-    evidence: [logEvidence, dataEvidence, reproduction, apiEvidence, sourceEvidence, knowledgeEvidence, tests, pullRequest].map((result, index) => evidence[index]),
+    evidence,
     artifact: {
       type: "bug_investigation",
       title: "Collection dashboard mismatch investigation",

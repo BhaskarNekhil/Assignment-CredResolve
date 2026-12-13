@@ -51,6 +51,7 @@ app.post("/api/cases/:id/messages", async (req, res, next) => {
       confidence: decision.confidence,
       decisions: [...current.decisions, decision],
       actions: [...current.actions, ...decision.actions],
+      artifacts: decision.artifact ? [...current.artifacts, decision.artifact] : current.artifacts,
       messages: [...current.messages, userMessage, { id: randomUUID(), role: "assistant", content: decision.reply, createdAt: new Date().toISOString() }]
     }));
     await addEvent(record.id, { type: "agent_turn", summary: decision.reply, metadata: { actions: decision.actions } });
@@ -129,6 +130,54 @@ app.post("/api/cases/:id/follow-ups", async (req, res, next) => {
     const updated = await updateCase(record.id, (current) => ({ followUps: [...(current.followUps || []), followUp], actions: [...current.actions, "follow_up_created"] }));
     await addEvent(record.id, { type: "follow_up_created", summary: followUp.message, metadata: followUp });
     return res.status(201).json({ ...updated, followUp });
+  } catch (error) { return next(error); }
+});
+
+app.patch("/api/cases/:id/tickets/:ticketId", async (req, res, next) => {
+  try {
+    const record = await getCase(req.params.id);
+    if (!record) return res.status(404).json({ error: "Case not found" });
+    const allowed = ["OPEN", "IN_PROGRESS", "BLOCKED", "DONE"];
+    if (!allowed.includes(req.body?.status)) return res.status(400).json({ error: "Invalid ticket status" });
+    let changed = false;
+    const artifacts = record.artifacts.map((artifact) => {
+      if (artifact.id !== req.params.ticketId) return artifact;
+      changed = true;
+      return { ...artifact, status: req.body.status, updatedAt: new Date().toISOString() };
+    });
+    if (!changed) return res.status(404).json({ error: "Ticket not found" });
+    const updated = await updateCase(record.id, () => ({ artifacts, actions: [...record.actions, `ticket_${req.body.status.toLowerCase()}`] }));
+    await addEvent(record.id, { type: "ticket_status_changed", summary: `${req.params.ticketId} moved to ${req.body.status}` });
+    return res.json(updated);
+  } catch (error) { return next(error); }
+});
+
+app.post("/api/cases/:id/follow-ups/:followUpId/complete", async (req, res, next) => {
+  try {
+    const record = await getCase(req.params.id);
+    if (!record) return res.status(404).json({ error: "Case not found" });
+    let changed = false;
+    const followUps = (record.followUps || []).map((followUp) => {
+      if (followUp.id !== req.params.followUpId) return followUp;
+      changed = true;
+      return { ...followUp, status: "COMPLETED", completedAt: new Date().toISOString() };
+    });
+    if (!changed) return res.status(404).json({ error: "Follow-up not found" });
+    const updated = await updateCase(record.id, () => ({ followUps, actions: [...record.actions, "follow_up_completed"] }));
+    await addEvent(record.id, { type: "follow_up_completed", summary: "Follow-up completed" });
+    return res.json(updated);
+  } catch (error) { return next(error); }
+});
+
+app.post("/api/cases/:id/reopen", async (req, res, next) => {
+  try {
+    const record = await getCase(req.params.id);
+    if (!record) return res.status(404).json({ error: "Case not found" });
+    if (!canTransition(record.status, "REOPENED")) return res.status(400).json({ error: `Cannot reopen a case in ${record.status}` });
+    const reason = req.body?.reason || "The delivered solution did not address the original problem";
+    const updated = await updateCase(record.id, (current) => ({ status: "REOPENED", actions: [...current.actions, "case_reopened"], decisions: [...current.decisions, { type: "reopen", reason }] }));
+    await addEvent(record.id, { type: "case_reopened", summary: reason });
+    return res.json(updated);
   } catch (error) { return next(error); }
 });
 
