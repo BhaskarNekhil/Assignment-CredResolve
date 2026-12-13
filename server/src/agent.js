@@ -143,11 +143,17 @@ export async function decide(messages, previous = {}) {
     const outputs = [];
     for (const call of calls) {
       const args = JSON.parse(call.arguments || "{}");
-      const safeCall = guardToolCall(call.name, args);
-      const result = await executeTool(safeCall.name, safeCall.args);
       usedActions.push(call.name);
-      evidence.push({ tool: call.name, result });
-      outputs.push({ type: "function_call_output", call_id: call.call_id, output: JSON.stringify(result) });
+      try {
+        const safeCall = guardToolCall(call.name, args);
+        const result = await executeTool(safeCall.name, safeCall.args);
+        evidence.push({ tool: call.name, result });
+        outputs.push({ type: "function_call_output", call_id: call.call_id, output: JSON.stringify(result) });
+      } catch (error) {
+        const failure = { tool: call.name, error: error.message, recoverable: true };
+        evidence.push(failure);
+        outputs.push({ type: "function_call_output", call_id: call.call_id, output: JSON.stringify(failure) });
+      }
     }
     response = await client.responses.create({ model: config.openAiModel, instructions: contextInstruction, previous_response_id: response.id, input: outputs, tools: toolDefinitions });
   }

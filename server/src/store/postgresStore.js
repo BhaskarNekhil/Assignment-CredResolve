@@ -15,6 +15,12 @@ function mapCase(row) {
     actions: row.actions || [],
     artifacts: row.artifacts || [],
     followUps: row.follow_ups || [],
+    blockers: row.blockers || [],
+    dependencies: row.dependencies || [],
+    approvals: row.approvals || [],
+    corrections: row.corrections || [],
+    owner: row.owner,
+    dueAt: row.due_at,
     createdAt: row.created_at,
     updatedAt: row.updated_at
   };
@@ -62,13 +68,17 @@ export async function updateCase(caseId, updater) {
   if (!current) return null;
   const updated = { ...current, ...updater(current), updatedAt: new Date().toISOString() };
   await pool.query(`
-    UPDATE cases SET title = $2, status = $3, classification = $4, confidence = $5,
+      UPDATE cases SET title = $2, status = $3, classification = $4, confidence = $5,
       messages = $6::jsonb, facts = $7::jsonb, decisions = $8::jsonb,
-      actions = $9::jsonb, artifacts = $10::jsonb, follow_ups = $11::jsonb, updated_at = $12
+      actions = $9::jsonb, artifacts = $10::jsonb, follow_ups = $11::jsonb,
+      blockers = $12::jsonb, dependencies = $13::jsonb, approvals = $14::jsonb,
+      corrections = $15::jsonb, owner = $16, due_at = $17, updated_at = $18
     WHERE id = $1
   `, [updated.id, updated.title, updated.status, updated.classification, updated.confidence,
     JSON.stringify(updated.messages), JSON.stringify(updated.facts), JSON.stringify(updated.decisions),
-    JSON.stringify(updated.actions), JSON.stringify(updated.artifacts), JSON.stringify(updated.followUps || []), updated.updatedAt]);
+    JSON.stringify(updated.actions), JSON.stringify(updated.artifacts), JSON.stringify(updated.followUps || []),
+    JSON.stringify(updated.blockers || []), JSON.stringify(updated.dependencies || []), JSON.stringify(updated.approvals || []),
+    JSON.stringify(updated.corrections || []), updated.owner || null, updated.dueAt || null, updated.updatedAt]);
   return updated;
 }
 

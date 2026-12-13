@@ -2,6 +2,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { guardToolCall } from "./guardrails.js";
+import { toolTelemetry } from "./observability.js";
 
 const sandbox = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..", "sandbox");
 
@@ -135,7 +136,7 @@ export const toolDefinitions = [
   }
 ];
 
-export async function executeTool(name, args = {}) {
+async function executeToolUnsafe(name, args = {}) {
   guardToolCall(name, args);
   if (name === "search_logs") {
     const [dashboard, dialer] = await Promise.all([
@@ -162,5 +163,17 @@ export async function executeTool(name, args = {}) {
     return { passed: !reproduction.reproduced, tests: [{ name: "dashboard totals", passed: !reproduction.reproduced, expected: reproduction.expected, actual: reproduction.actual }, "calling policy", "agent escalation"] };
   }
   throw new Error(`Tool not available: ${name}`);
+}
+
+export async function executeTool(name, args = {}) {
+  const startedAt = performance.now();
+  try {
+    const result = await executeToolUnsafe(name, args);
+    toolTelemetry(name, startedAt, true);
+    return result;
+  } catch (error) {
+    toolTelemetry(name, startedAt, false, error);
+    throw error;
+  }
 }
 

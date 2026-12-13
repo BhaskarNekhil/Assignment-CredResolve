@@ -52,6 +52,12 @@ export async function createCase(input) {
     actions: [],
     artifacts: [],
     followUps: [],
+    blockers: [],
+    dependencies: [],
+    approvals: [],
+    corrections: [],
+    owner: null,
+    dueAt: null,
     createdAt: now,
     updatedAt: now
   };

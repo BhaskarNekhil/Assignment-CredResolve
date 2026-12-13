@@ -7,10 +7,13 @@ import { decide } from "./agent.js";
 import { executeTool } from "./tools.js";
 import { validateInput } from "./guardrails.js";
 import { canTransition, requireTransition } from "./workflow.js";
+import { requireRole } from "./auth.js";
+import { requestTelemetry } from "./observability.js";
 
 const app = express();
 app.use(cors({ origin: config.clientOrigin }));
 app.use(express.json());
+app.use(requestTelemetry);
 
 app.get("/api/health", (_req, res) => res.json({ ok: true, service: "issuepilot", storage: storageMode, semanticSearch: semanticSearchAvailable }));
 app.get("/api/cases", async (_req, res) => res.json(await listCases()));
@@ -64,41 +67,41 @@ app.post("/api/cases/:id/messages", async (req, res, next) => {
   } catch (error) { return next(error); }
 });
 
-app.post("/api/cases/:id/submit-approval", async (req, res, next) => {
+app.post("/api/cases/:id/submit-approval", requireRole("operator", "administrator"), async (req, res, next) => {
   try {
     const record = await getCase(req.params.id);
     if (!record) return res.status(404).json({ error: "Case not found" });
     if (!canTransition(record.status, "NEEDS_APPROVAL")) return res.status(400).json({ error: `Cannot submit ${record.status} for approval` });
-    const updated = await updateCase(record.id, (current) => ({ status: "NEEDS_APPROVAL", actions: [...current.actions, "approval_requested"] }));
+    const updated = await updateCase(record.id, (current) => ({ status: "NEEDS_APPROVAL", actions: [...current.actions, "approval_requested"], approvals: [...(current.approvals || []), { type: "requested", actor: req.actor, createdAt: new Date().toISOString() }] }));
     await addEvent(record.id, { type: "approval_requested", summary: "Human approval requested" });
     return res.json(updated);
   } catch (error) { return next(error); }
 });
 
-app.post("/api/cases/:id/approve", async (req, res, next) => {
+app.post("/api/cases/:id/approve", requireRole("reviewer", "administrator"), async (req, res, next) => {
   try {
     const record = await getCase(req.params.id);
     if (!record) return res.status(404).json({ error: "Case not found" });
     if (!canTransition(record.status, "VALIDATING")) return res.status(400).json({ error: `Cannot approve a case in ${record.status}` });
-    const updated = await updateCase(record.id, (current) => ({ status: "VALIDATING", actions: [...current.actions, "approval_approved"] }));
+    const updated = await updateCase(record.id, (current) => ({ status: "VALIDATING", actions: [...current.actions, "approval_approved"], approvals: [...(current.approvals || []), { type: "approved", actor: req.actor, createdAt: new Date().toISOString() }] }));
     await addEvent(record.id, { type: "approval_granted", summary: "Human approval granted; validation started" });
     return res.json(updated);
   } catch (error) { return next(error); }
 });
 
-app.post("/api/cases/:id/reject", async (req, res, next) => {
+app.post("/api/cases/:id/reject", requireRole("reviewer", "administrator"), async (req, res, next) => {
   try {
     const record = await getCase(req.params.id);
     if (!record) return res.status(404).json({ error: "Case not found" });
     if (!canTransition(record.status, "REOPENED")) return res.status(400).json({ error: `Cannot reject a case in ${record.status}` });
     const reason = req.body?.reason || "Human reviewer requested more investigation";
-    const updated = await updateCase(record.id, (current) => ({ status: "REOPENED", actions: [...current.actions, "approval_rejected"], decisions: [...current.decisions, { type: "rejection", reason }] }));
+    const updated = await updateCase(record.id, (current) => ({ status: "REOPENED", actions: [...current.actions, "approval_rejected"], approvals: [...(current.approvals || []), { type: "rejected", actor: req.actor, reason, createdAt: new Date().toISOString() }], decisions: [...current.decisions, { type: "rejection", reason }] }));
     await addEvent(record.id, { type: "approval_rejected", summary: reason });
     return res.json(updated);
   } catch (error) { return next(error); }
 });
 
-app.post("/api/cases/:id/validate", async (req, res, next) => {
+app.post("/api/cases/:id/validate", requireRole("operator", "reviewer", "administrator"), async (req, res, next) => {
   try {
     const record = await getCase(req.params.id);
     if (!record) return res.status(404).json({ error: "Case not found" });
@@ -115,7 +118,7 @@ app.post("/api/cases/:id/validate", async (req, res, next) => {
   } catch (error) { return next(error); }
 });
 
-app.post("/api/cases/:id/tickets", async (req, res, next) => {
+app.post("/api/cases/:id/tickets", requireRole("operator", "administrator"), async (req, res, next) => {
   try {
     const record = await getCase(req.params.id);
     if (!record) return res.status(404).json({ error: "Case not found" });
@@ -126,7 +129,7 @@ app.post("/api/cases/:id/tickets", async (req, res, next) => {
   } catch (error) { return next(error); }
 });
 
-app.post("/api/cases/:id/follow-ups", async (req, res, next) => {
+app.post("/api/cases/:id/follow-ups", requireRole("operator", "administrator"), async (req, res, next) => {
   try {
     const record = await getCase(req.params.id);
     if (!record) return res.status(404).json({ error: "Case not found" });
@@ -138,7 +141,7 @@ app.post("/api/cases/:id/follow-ups", async (req, res, next) => {
   } catch (error) { return next(error); }
 });
 
-app.patch("/api/cases/:id/tickets/:ticketId", async (req, res, next) => {
+app.patch("/api/cases/:id/tickets/:ticketId", requireRole("operator", "administrator"), async (req, res, next) => {
   try {
     const record = await getCase(req.params.id);
     if (!record) return res.status(404).json({ error: "Case not found" });
@@ -157,7 +160,7 @@ app.patch("/api/cases/:id/tickets/:ticketId", async (req, res, next) => {
   } catch (error) { return next(error); }
 });
 
-app.post("/api/cases/:id/follow-ups/:followUpId/complete", async (req, res, next) => {
+app.post("/api/cases/:id/follow-ups/:followUpId/complete", requireRole("operator", "administrator"), async (req, res, next) => {
   try {
     const record = await getCase(req.params.id);
     if (!record) return res.status(404).json({ error: "Case not found" });
@@ -174,7 +177,7 @@ app.post("/api/cases/:id/follow-ups/:followUpId/complete", async (req, res, next
   } catch (error) { return next(error); }
 });
 
-app.post("/api/cases/:id/reopen", async (req, res, next) => {
+app.post("/api/cases/:id/reopen", requireRole("operator", "reviewer", "administrator"), async (req, res, next) => {
   try {
     const record = await getCase(req.params.id);
     if (!record) return res.status(404).json({ error: "Case not found" });
@@ -186,7 +189,35 @@ app.post("/api/cases/:id/reopen", async (req, res, next) => {
   } catch (error) { return next(error); }
 });
 
-app.post("/api/cases/:id/status", async (req, res, next) => {
+app.patch("/api/cases/:id/ownership", requireRole("operator", "administrator"), async (req, res, next) => {
+  try {
+    const record = await getCase(req.params.id);
+    if (!record) return res.status(404).json({ error: "Case not found" });
+    const updated = await updateCase(record.id, (current) => ({
+      owner: req.body?.owner ?? current.owner,
+      dueAt: req.body?.dueAt ?? current.dueAt,
+      blockers: req.body?.blockers ?? current.blockers,
+      dependencies: req.body?.dependencies ?? current.dependencies,
+      actions: [...current.actions, "ownership_updated"]
+    }));
+    await addEvent(record.id, { type: "ownership_updated", summary: "Owner, due date, blockers, or dependencies updated", metadata: req.body });
+    return res.json(updated);
+  } catch (error) { return next(error); }
+});
+
+app.post("/api/cases/:id/corrections", requireRole("reviewer", "administrator"), async (req, res, next) => {
+  try {
+    const record = await getCase(req.params.id);
+    if (!record) return res.status(404).json({ error: "Case not found" });
+    if (!req.body?.correction?.trim()) return res.status(400).json({ error: "correction is required" });
+    const correction = { id: randomUUID(), correction: req.body.correction.trim(), actor: req.actor, createdAt: new Date().toISOString() };
+    const updated = await updateCase(record.id, (current) => ({ corrections: [...(current.corrections || []), correction], decisions: [...current.decisions, { type: "human_correction", correction }] }));
+    await addEvent(record.id, { type: "human_correction", summary: correction.correction, metadata: correction });
+    return res.status(201).json({ ...updated, correction });
+  } catch (error) { return next(error); }
+});
+
+app.post("/api/cases/:id/status", requireRole("operator", "reviewer", "administrator"), async (req, res, next) => {
   try {
     const record = await getCase(req.params.id);
     if (!record) return res.status(404).json({ error: "Case not found" });
